@@ -2,26 +2,20 @@
 const express = require('express');
 const router = express.Router();
 
-const { tasks, courses } = require('../data');
+const coursesController = require('../controllers/courses');
 
-// החזרת כל הקורסים
-router.get('/', (req, res) => {
-    res.json(courses);
-});
+router.get('/', coursesController.getCourses);
 
-// החזרת סיכום המשימות בכל קורס
-router.get('/summary', (req, res) => {
-    const summary = courses.map(course => {
-        return {
-            courseId: course.id,
-            courseName: course.name,
-            tasksCount: tasks.filter(task =>
-                task.courseId === course.id
-            ).length
-        };
-    });
+router.get('/summary', coursesController.getCoursesSummary);
 
-    res.json(summary);
-});
+router.get('/search', coursesController.searchCourses);
+
+router.get('/:id', coursesController.getCourseById);
+
+router.post('/', coursesController.addCourse);
+
+router.put('/:id', coursesController.updateCourse);
+
+router.delete('/:id', coursesController.deleteCourse);
 
 module.exports = router;

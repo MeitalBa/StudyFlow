@@ -1,22 +1,19 @@
-
 const express = require('express');
 const router = express.Router();
+const tasksController = require('../controllers/tasks');
 
-const { tasks } = require('../data');
+router.get('/', tasksController.getTasks);
 
-// החזרת כל המשימות
-router.get('/', (req, res) => {
-    res.json(tasks);
-});
+router.get('/upcoming', tasksController.getUpcomingTasks);
 
-// החזרת 2 המשימות שלא הושלמו לפי תאריך ההגשה המוקדם ביותר
-router.get('/upcoming', (req, res) => {
-    const upcomingTasks = [...tasks]
-        .filter(task => task.status !== 'completed')
-        .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-        .slice(0, 2);
+router.get('/search', tasksController.searchTasks);
 
-    res.json(upcomingTasks);
-});
+router.get('/:id', tasksController.getTaskById);
+
+router.post('/', tasksController.addTask);
+
+router.put('/:id', tasksController.updateTask);
+
+router.delete('/:id', tasksController.deleteTask);
 
 module.exports = router;
