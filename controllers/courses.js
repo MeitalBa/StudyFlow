@@ -1,66 +1,77 @@
+const Course = require('../models/courses');
 
-const { tasks, courses } = require('../data');
-
-// החזרת כל הקורסים
-exports.getCourses = (req, res) => {
-  res.json(courses);
+exports.getCourses = async (req, res) => {
+    try {
+        const courses = await Course.getAll();
+        res.status(200).json(courses);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// החזרת סיכום המשימות בכל קורס
-exports.getCoursesSummary = (req, res) => {
-  const summary = courses.map(course => {
-    return {
-      courseId: course.id,
-      courseName: course.name,
-      tasksCount: tasks.filter(task =>
-        task.courseId === course.id
-      ).length
-    };
-  });
-
-  res.json(summary);
+exports.getCoursesSummary = async (req, res) => {
+    try {
+        const courses = await Course.getSummary();
+        res.status(200).json(courses);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// חיפוש קורסים לפי שם
-exports.searchCourses = (req, res) => {
-  const name = req.query.name;
+exports.searchCourses = async (req, res) => {
+    try {
+        const { name = '' } = req.query;
 
-  if (!name) {
-    return res.json(courses);
-  }
-
-  const filtered = courses.filter(course =>
-    course.name.includes(name)
-  );
-
-  res.json(filtered);
+        const courses = await Course.search(name);
+        res.status(200).json(courses);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// שליפת קורס לפי מזהה
-exports.getCourseById = (req, res) => {
-  const id = Number(req.params.id);
-  const course = courses.find(c => c.id === id);
+exports.getCourseById = async (req, res) => {
+    try {
+        const course = await Course.getById(req.params.id);
 
-  if (!course) {
-    return res.status(404).json({
-      message: 'Course not found'
-    });
-  }
+        if (!course) {
+            return res.status(404).json({
+                message: 'Course not found'
+            });
+        }
 
-  res.json(course);
+        res.status(200).json(course);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// הוספת קורס - פונקציית הכנה
-exports.addCourse = (req, res) => {
-  res.json(courses);
+exports.addCourse = async (req, res) => {
+    try {
+        const { name } = req.body || {};
+
+        if (!name) {
+            return res.status(400).json({
+                message: 'Missing required fields'
+            });
+        }
+
+        const course = new Course(name);
+        const insertedId = await course.save();
+
+        res.status(201).json({
+            message: 'Course saved successfully',
+            insertedId
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// עדכון קורס - פונקציית הכנה
-exports.updateCourse = (req, res) => {
-  res.json(courses);
-};
+exports.updateCourse = exports.getCourses;
 
-// מחיקת קורס - פונקציית הכנה
-exports.deleteCourse = (req, res) => {
-  res.json(courses);
-};
+exports.deleteCourse = exports.getCourses;

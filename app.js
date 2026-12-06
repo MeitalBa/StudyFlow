@@ -1,6 +1,7 @@
-
 const express = require('express');
 const app = express();
+
+app.use(express.json());
 
 // חיבור הנתיבים של המשימות והקורסים
 const tasksRoutes = require('./routes/tasks');

@@ -1,61 +1,94 @@
-const { tasks } = require('../data');
+const Task = require('../models/tasks');
 
-// מחזירה את כל המשימות
-exports.getTasks = (req, res) => {
-  res.json(tasks);
+exports.getTasks = async (req, res) => {
+    try {
+        const tasks = await Task.getAll();
+        res.status(200).json(tasks);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// שתי המשימות הקרובות שעדיין לא הושלמו
-exports.getUpcomingTasks = (req, res) => {
-  const upcomingTasks = [...tasks]
-    .filter(task => task.status !== 'completed')
-    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
-    .slice(0, 2);
-
-  res.json(upcomingTasks);
+exports.getUpcomingTasks = async (req, res) => {
+    try {
+        const tasks = await Task.getUpcoming();
+        res.status(200).json(tasks);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
+exports.searchTasks = async (req, res) => {
+    try {
+        const {
+            courseId = null,
+            status = null,
+            priority = null
+        } = req.query;
 
- 
-// חיפוש משימות לפי קורס, סטטוס ועדיפות
-exports.searchTasks = (req, res) => {
-  const { courseId, status, priority } = req.query;
+        const tasks = await Task.search(
+            courseId, status, priority
+        );
 
-  const filteredTasks = tasks.filter(task =>
-    (!courseId || task.courseId === Number(courseId)) &&
-    (!status || task.status === status) &&
-    (!priority || task.priority === priority)
-  );
-
-  res.json(filteredTasks);
+        res.status(200).json(tasks);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// שליפת משימה לפי מזהה
-exports.getTaskById = (req, res) => {
-  const id = Number(req.params.id);
+exports.getTaskById = async (req, res) => {
+    try {
+        const task = await Task.getById(req.params.id);
 
-  const task = tasks.find(task => task.id === id);
+        if (!task) {
+            return res.status(404).json({
+                message: 'Task not found'
+            });
+        }
 
-  if (!task) {
-    return res.status(404).json({
-      message: 'Task not found'
-    });
-  }
-
-  res.json(task);
+        res.status(200).json(task);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// הוספת משימה - פונקציית הכנה
-exports.addTask = (req, res) => {
-  res.json(tasks);
+exports.addTask = async (req, res) => {
+    try {
+        const {
+            title,
+            courseId,
+            dueDate,
+            priority,
+            status
+        } = req.body || {};
+
+        if (!title || !courseId || !dueDate ||
+            !priority || !status) {
+            return res.status(400).json({
+                message: 'Missing required fields'
+            });
+        }
+
+        const task = new Task(
+            title, courseId, dueDate, priority, status
+        );
+
+        const insertedId = await task.save();
+
+        res.status(201).json({
+            message: 'Task saved successfully',
+            insertedId
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Database error' });
+    }
 };
 
-// עדכון משימה - פונקציית הכנה
-exports.updateTask = (req, res) => {
-  res.json(tasks);
-};
+exports.updateTask = exports.getTasks;
 
-// מחיקת משימה - פונקציית הכנה
-exports.deleteTask = (req, res) => {
-  res.json(tasks);
-};
+exports.deleteTask = exports.getTasks;
